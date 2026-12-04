@@ -101,6 +101,8 @@
   @media (prefers-reduced-motion: reduce) { #intro, .enter, .enter-art, .intro-top h1 .w { animation: none; opacity: 1; } }
   .intro-card { background: #FBF9F4; color: var(--navy); border-radius: 16px; padding: 22px 26px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
   .intro-card b { color: var(--teal); }
+  .intro-card ol { margin: 8px 0; padding-left: 26px; }
+  .intro-card li { margin: 3px 0; }
   .intro-quote { font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(19px, 2vw, 25px); color: #F4D58D; margin: 4px 0 0; }
   .intro-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .intro-foot small { font-size: 14px; font-weight: 700; }
@@ -128,7 +130,15 @@
       </div>
     </div>
     <div class="intro-card enter" style="--d:1.8s">
-      <b>¿Cómo se juega?</b> Participamos todos. Al presionar el botón, los números pasan rapidísimo y se detienen en <b>un número al azar del 1 al 20</b>: son los segundos que la pelota va a pasar de mano en mano. Cuando la cuenta llega a cero, <b>la música para</b> y quien tenga la pelota gira la ruleta, que tiene 20 problemas del trabajo, y lo resuelve: cuál es el problema real, qué le diría a la otra persona con calma y qué acuerdo propone para que <b>ganen los dos</b>. Al final, entre todos sacamos la conclusión.
+      <b>¿Cómo se juega?</b> Participamos todos, con música de fondo.
+      <ol>
+        <li>Presionamos <b>«Sortear y pasar»</b>: los números pasan rapidísimo y caen en <b>un número al azar del 1 al 20</b>.</li>
+        <li>Ese número son <b>los segundos</b> que la pelota pasa de mano en mano. La pantalla cuenta hacia atrás, así nadie tiene que contar.</li>
+        <li>Al llegar a cero <b>la música para</b>: quien tenga la pelota <b>gira la ruleta</b>, que tiene 20 problemas del trabajo.</li>
+        <li>Lo resuelve: cuál es el <b>problema real</b>, qué le diría a la otra persona <b>con calma</b> y qué <b>acuerdo</b> propone para que ganen los dos.</li>
+        <li>Entre todos: <b>¿con esa solución ganan los dos?</b> Si no, alguien propone una mejora.</li>
+      </ol>
+      Al terminar, sacamos la <b>conclusión</b> entre todos: lo que funciona es hablar con calma y llegar a un acuerdo.
     </div>
     <p class="intro-quote enter" style="--d:2.1s">«Resolver un conflicto no es ganar: es llegar a un acuerdo.»</p>
     <div class="intro-foot enter" style="--d:2.3s">
@@ -177,6 +187,7 @@
         <li>¿Qué <b>estilo</b> usarías? (evasión, complacencia, competencia, negociación o colaboración)</li>
         <li>¿Qué le <b>dirías</b> a la otra persona, con calma?</li>
         <li>¿Qué <b>acuerdo</b> propones para que ganen los dos?</li>
+        <li><b>Todos:</b> ¿con esa solución ganan los dos? Si no, ¿qué le cambiarían?</li>
       </ol>
     </div>
   </div>
