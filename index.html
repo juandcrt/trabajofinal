@@ -58,11 +58,75 @@
   .btn-ball { background: var(--orange); color: var(--navy); }
   .flash { animation: flash .5s ease-in-out 3; }
   @keyframes flash { 50% { background: #F9E0DC; } }
+
+  /* ---------- Pantalla de inicio (explicación de la dinámica) ---------- */
+  #intro { position: fixed; inset: 0; z-index: 50; background: #237A6E; color: var(--cream); overflow: auto;
+    display: flex; align-items: center; justify-content: center; padding: 40px; }
+  #intro.hide { display: none; }
+  .intro-in { width: min(1100px, 100%); display: flex; flex-direction: column; gap: 22px; }
+  .intro-top { display: flex; justify-content: space-between; align-items: center; gap: 30px; flex-wrap: wrap; }
+  .intro-eyebrow { font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; color: #F4D58D; margin: 0 0 10px; }
+  .intro-top h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.08; color: #fff; }
+  .intro-lead { font-size: clamp(17px, 1.6vw, 21px); color: #D7ECE8; margin: 16px 0 0; max-width: 640px; line-height: 1.45; }
+  .intro-lead b { color: #F4D58D; }
+  .art { position: relative; width: 250px; height: 210px; flex: none; }
+  .mini-wheel { position: absolute; left: 0; top: 22px; width: 175px; height: 175px; border-radius: 50%; border: 6px solid var(--navy);
+    background: conic-gradient(#E9A23B 0 60deg, #1B2A41 60deg 120deg, #7FD1C4 120deg 180deg, #F6F4EF 180deg 240deg, #C9752B 240deg 300deg, #2F5D7C 300deg 360deg);
+    animation: slow 14s linear infinite; }
+  .mini-wheel::after { content: ""; position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); }
+  @keyframes slow { to { transform: rotate(360deg); } }
+  .mini-ptr { position: absolute; left: 76px; top: 8px; width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent;
+    border-top: 24px solid #fff; z-index: 2; filter: drop-shadow(0 0 0 var(--navy)); }
+  .note { position: absolute; right: 18px; top: 0; font-size: 54px; color: var(--navy); animation: bob 1.2s ease-in-out infinite; }
+  .paper { position: absolute; right: 0; bottom: 6px; width: 84px; animation: bob 1.2s ease-in-out .3s infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(-6deg); } }
+  .intro-card { background: #FBF9F4; color: var(--navy); border-radius: 16px; padding: 22px 26px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
+  .intro-card b { color: var(--teal); }
+  .intro-quote { font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(19px, 2vw, 25px); color: #F4D58D; margin: 4px 0 0; }
+  .intro-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .intro-foot small { font-size: 14px; font-weight: 700; }
+  .intro-foot small b { color: #F4D58D; }
+  .btn-next { background: #F4D58D; color: var(--navy); font-size: 20px !important; padding: 14px 30px !important; box-shadow: 0 6px 0 #C9A24F; }
+  .btn-next:hover { background: #fff; }
+  .sound-hint { font-size: 14px; color: #D7ECE8; }
+  .back { border: 0; background: transparent; color: var(--teal); font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: 15px; cursor: pointer; padding: 6px 0; }
 </style>
 </head>
 <body>
+<section id="intro" aria-label="Explicación de la dinámica">
+  <div class="intro-in">
+    <div class="intro-top">
+      <div>
+        <p class="intro-eyebrow">DINÁMICA</p>
+        <h1>¡Ahora haremos<br>una dinámica!</h1>
+        <p class="intro-lead">Para entender mejor el conflicto y cómo resolverlo, vamos a ponerlo en práctica: <b>«La ruleta de conflictos»</b>.</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="mini-ptr"></div>
+        <div class="mini-wheel"></div>
+        <div class="note">♫</div>
+        <svg class="paper" viewBox="0 0 100 100">
+          <path d="M50 8 L72 14 L90 34 L92 58 L80 82 L56 93 L30 88 L12 70 L8 44 L20 20 Z" fill="#F6F4EF" stroke="#1B2A41" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M30 30 L44 40 M66 24 L58 40 M78 56 L64 60 M24 60 L36 56" stroke="#1B2A41" stroke-width="3" stroke-linecap="round"/>
+          <path d="M36 50 q6 -5 12 0 M56 50 q6 -5 12 0" fill="none" stroke="#1B2A41" stroke-width="4" stroke-linecap="round"/>
+          <path d="M40 70 q12 -8 24 0" fill="none" stroke="#1B2A41" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="intro-card">
+      <b>¿Cómo se juega?</b> Sacamos a 4 compañeros y formamos un círculo. Al presionar el botón suena una música y la bola de papel pasa de mano en mano; la música <b>se detiene sola en un momento al azar</b>. Quien tenga la bola en ese momento gira la ruleta, que tiene 20 problemas del trabajo, y tiene <b>30 segundos</b> para resolver el que le salió: decir cuál es el problema real, qué le diría a la otra persona con calma y qué acuerdo propone para que ganen los dos. Cuando suena la alarma, vuelve la música y la bola sigue pasando hasta que le toque a otro.
+    </div>
+    <p class="intro-quote">«Resolver un conflicto no es ganar: es llegar a un acuerdo.»</p>
+    <div class="intro-foot">
+      <small>Dirigen: <b>todos los integrantes</b></small>
+      <span class="sound-hint" id="soundHint">🔊 Toca la pantalla para activar la música</span>
+      <button class="btn btn-next" id="next">Siguiente ➜</button>
+    </div>
+  </div>
+</section>
 <header>
   <div>
+    <button class="back" id="back">← Ver instrucciones</button>
     <p class="eyebrow">Dinámica · Resolución de conflictos</p>
     <h1>Ruleta de conflictos</h1>
   </div>
@@ -105,7 +169,7 @@
         <div class="timer" id="bTimer">15</div>
         <button class="btn btn-ball" id="bStart">▶ Pasar pelotita</button>
         <button class="btn btn-sec" id="bStop">■ Parar</button>
-        <select id="bSecs" aria-label="Segundos de la pelotita"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option><option value="rand">Sorpresa (8–25 s)</option></select>
+        <select id="bSecs" aria-label="Segundos de la pelotita"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="rand" selected>Sorpresa (8–25 s)</option></select>
       </div>
       <div class="bar"><div id="bBar"></div></div>
       <div class="row">
@@ -239,6 +303,7 @@ function startTimer() {
     left--; paint(total);
     if (left <= 0) {
       clearInterval(timerId); timerId = null; tEl.textContent = "¡Tiempo!"; alarm();
+      setTimeout(() => { if (!bId && items.length) bStart(); }, 2500); // vuelve la música y la bola sigue pasando
       const card = document.getElementById("card"); card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
     } else if (left <= 5) lastTick(); else secTick();
   }, 1000);
@@ -300,7 +365,7 @@ function mHat(t) {
   s.buffer = buf; f.type = "highpass"; f.frequency.value = 7000; g.gain.value = 0.25;
   s.connect(f).connect(g).connect(mus.out); s.start(t);
 }
-const musBpm = () => (!bSurprise() && bLeft <= 5) ? 165 : 130;
+const musBpm = () => (bId && !bSurprise() && bLeft <= 5) ? 165 : 130;
 function musStep(s, t) {
   const sd = 60 / musBpm() / 4, st = s % 16, ch = PROG[Math.floor(s / 16) % 4];
   if (st % 4 === 0) mKick(t);
@@ -310,8 +375,8 @@ function musStep(s, t) {
   if (MEL[st] !== null) mNote(mtof(ch[MEL[st]] + 12), t, sd * 1.4, "square", 0.06);
 }
 function musStart() {
-  if (!document.getElementById("bMusic").checked) return;
-  const a = audio(); musStop();
+  if (!document.getElementById("bMusic").checked || mus.timer) return; // si ya suena, sigue sin cortarse
+  const a = audio();
   mus.out = a.createGain(); mus.out.gain.value = 0.6; mus.out.connect(a.destination);
   mus.next = a.currentTime + 0.05; mus.step = 0;
   mus.timer = setInterval(() => {
@@ -328,7 +393,7 @@ function ticTac() {
   const fast = !bSurprise() && bLeft <= 5;
   ttId = setTimeout(ticTac, fast ? 250 : 500);
 }
-function stopTicTac() { clearTimeout(ttId); ttId = null; ttFlip = false; musStop(); }
+function stopTicTac() { clearTimeout(ttId); ttId = null; ttFlip = false; }
 function bReset() {
   clearInterval(bId); bId = null; stopTicTac();
   bTotal = bLeft = bSurprise() ? 15 : +bSel.value;
@@ -343,18 +408,33 @@ function bStart() {
   bId = setInterval(() => {
     bLeft--; bPaint();
     if (bLeft <= 0) {
-      clearInterval(bId); bId = null; stopTicTac(); bEl.textContent = "¡Para!"; alarm();
+      clearInterval(bId); bId = null; stopTicTac(); musStop(); bEl.textContent = "¡Para!"; alarm();
       const box = document.getElementById("ballBox"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
     }
   }, 1000);
 }
 document.getElementById("bStart").onclick = bStart;
-document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; stopTicTac(); };
+document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; stopTicTac(); musStop(); };
 bSel.onchange = () => { if (!bId) bReset(); };
-document.getElementById("bMusic").onchange = e => { if (!bId) return; if (e.target.checked) musStart(); else musStop(); };
+document.getElementById("bMusic").onchange = e => { if (e.target.checked) musStart(); else musStop(); };
+
+/* ---------- Inicio: la música suena desde que entras ---------- */
+const intro = document.getElementById("intro"), hint = document.getElementById("soundHint");
+const UNLOCK_EVENTS = ["pointerdown", "keydown", "touchstart"];
+function unlocked() { hint.style.display = "none"; UNLOCK_EVENTS.forEach(ev => document.removeEventListener(ev, unlock)); }
+function unlock() {
+  const a = audio(); if (!mus.timer) musStart();
+  a.resume().then(() => { if (a.state === "running") unlocked(); });
+}
+// El navegador solo deja sonar audio después de un toque/clic/tecla: se intenta al cargar y, si no deja, al primer toque.
+try { musStart(); if (ac.state === "running") unlocked(); } catch (e) {}
+UNLOCK_EVENTS.forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
+document.getElementById("next").onclick = () => { intro.classList.add("hide"); window.scrollTo(0, 0); };
+document.getElementById("back").onclick = () => intro.classList.remove("hide");
 
 spinBtn.onclick = spin;
 document.addEventListener("keydown", e => {
+  if (!intro.classList.contains("hide")) { if (e.code === "Enter" || e.code === "ArrowRight") document.getElementById("next").click(); return; }
   if (e.code === "Space" && !e.target.isContentEditable && e.target.tagName !== "SELECT") { e.preventDefault(); spin(); }
 });
 if (document.fonts) document.fonts.ready.then(draw);
