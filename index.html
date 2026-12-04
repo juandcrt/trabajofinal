@@ -108,6 +108,10 @@
         <select id="bSecs" aria-label="Segundos de la pelotita"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option><option value="rand">Sorpresa (8–25 s)</option></select>
       </div>
       <div class="bar"><div id="bBar"></div></div>
+      <div class="row">
+        <label class="opt"><input type="checkbox" id="bMusic" checked> 🎵 Música de dinámica</label>
+        <label class="opt"><input type="checkbox" id="bTic" checked> Tic-tac</label>
+      </div>
     </div>
   </div>
 </main>
@@ -272,12 +276,59 @@ function clack(freq) {
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 8; g.gain.value = 1.6;
   src.connect(f).connect(g).connect(a.destination); src.start(t);
 }
+/* Música de dinámica: ritmo alegre generado en el navegador, se corta de golpe al terminar */
+const mus = { timer: null, next: 0, step: 0, out: null };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const PROG = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; // Do - Lam - Fa - Sol
+const MEL = [2, null, 1, 2, 0, null, 1, null, 2, 1, 2, null, 0, 1, 2, null];
+function mNote(f, t, dur, type, vol) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(mus.out); o.start(t); o.stop(t + dur + 0.02);
+}
+function mKick(t) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+  g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+  o.connect(g).connect(mus.out); o.start(t); o.stop(t + 0.16);
+}
+function mHat(t) {
+  const len = Math.floor(ac.sampleRate * 0.04), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = buf; f.type = "highpass"; f.frequency.value = 7000; g.gain.value = 0.25;
+  s.connect(f).connect(g).connect(mus.out); s.start(t);
+}
+const musBpm = () => (!bSurprise() && bLeft <= 5) ? 165 : 130;
+function musStep(s, t) {
+  const sd = 60 / musBpm() / 4, st = s % 16, ch = PROG[Math.floor(s / 16) % 4];
+  if (st % 4 === 0) mKick(t);
+  if (st % 4 === 2) mHat(t);
+  if (st % 2 === 0) mNote(mtof(ch[0] - 24), t, sd * 1.6, "triangle", 0.35);
+  if (st % 4 === 2) ch.forEach(n => mNote(mtof(n), t, sd * 1.2, "square", 0.03));
+  if (MEL[st] !== null) mNote(mtof(ch[MEL[st]] + 12), t, sd * 1.4, "square", 0.06);
+}
+function musStart() {
+  if (!document.getElementById("bMusic").checked) return;
+  const a = audio(); musStop();
+  mus.out = a.createGain(); mus.out.gain.value = 0.6; mus.out.connect(a.destination);
+  mus.next = a.currentTime + 0.05; mus.step = 0;
+  mus.timer = setInterval(() => {
+    while (mus.next < ac.currentTime + 0.12) { musStep(mus.step, mus.next); mus.next += 60 / musBpm() / 4; mus.step = (mus.step + 1) % 64; }
+  }, 25);
+}
+function musStop() {
+  clearInterval(mus.timer); mus.timer = null;
+  if (mus.out) { const g = mus.out, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.04); setTimeout(() => g.disconnect(), 300); mus.out = null; }
+}
 function ticTac() {
-  clack(ttFlip ? 1400 : 2600); ttFlip = !ttFlip;
+  if (document.getElementById("bTic").checked) clack(ttFlip ? 1400 : 2600);
+  ttFlip = !ttFlip;
   const fast = !bSurprise() && bLeft <= 5;
   ttId = setTimeout(ticTac, fast ? 250 : 500);
 }
-function stopTicTac() { clearTimeout(ttId); ttId = null; ttFlip = false; }
+function stopTicTac() { clearTimeout(ttId); ttId = null; ttFlip = false; musStop(); }
 function bReset() {
   clearInterval(bId); bId = null; stopTicTac();
   bTotal = bLeft = bSurprise() ? 15 : +bSel.value;
@@ -288,7 +339,7 @@ function bReset() {
 function bStart() {
   audio(); bReset();
   bTotal = bLeft = bSurprise() ? 8 + Math.floor(Math.random() * 18) : +bSel.value;
-  bPaint(); ticTac();
+  bPaint(); ticTac(); musStart();
   bId = setInterval(() => {
     bLeft--; bPaint();
     if (bLeft <= 0) {
@@ -300,6 +351,7 @@ function bStart() {
 document.getElementById("bStart").onclick = bStart;
 document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; stopTicTac(); };
 bSel.onchange = () => { if (!bId) bReset(); };
+document.getElementById("bMusic").onchange = e => { if (!bId) return; if (e.target.checked) musStart(); else musStop(); };
 
 spinBtn.onclick = spin;
 document.addEventListener("keydown", e => {
