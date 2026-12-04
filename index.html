@@ -51,6 +51,11 @@
   select { font-family: 'Rubik', Arial, sans-serif; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 2px solid #E3DCCC; background: #FDFCF9; }
   label.opt { font-size: 15px; color: var(--ink); display: flex; gap: 8px; align-items: center; cursor: pointer; }
   footer { text-align: center; font-size: 13px; color: var(--ink); padding: 4px 0 14px; }
+  .ball { background: #FDF3E3; border-radius: 14px; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .ball h3 { font-family: 'Rubik', Arial, sans-serif; font-size: 16px; margin: 0; color: #C9752B; text-transform: uppercase; letter-spacing: .08em; }
+  .ball .timer { font-size: 44px; }
+  .ball .timer.hidden-t { letter-spacing: .1em; }
+  .btn-ball { background: var(--orange); color: var(--navy); }
   .flash { animation: flash .5s ease-in-out 3; }
   @keyframes flash { 50% { background: #F9E0DC; } }
 </style>
@@ -93,6 +98,16 @@
     <div class="row">
       <label class="opt"><input type="checkbox" id="auto"> Iniciar el tiempo al parar la ruleta</label>
       <button class="btn btn-sec" id="reset">Reiniciar ruleta</button>
+    </div>
+    <div class="ball" id="ballBox">
+      <h3>⚽ Conteo de la pelotita</h3>
+      <div class="row">
+        <div class="timer" id="bTimer">15</div>
+        <button class="btn btn-ball" id="bStart">▶ Pasar pelotita</button>
+        <button class="btn btn-sec" id="bStop">■ Parar</button>
+        <select id="bSecs" aria-label="Segundos de la pelotita"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option><option value="rand">Sorpresa (8–25 s)</option></select>
+      </div>
+      <div class="bar"><div id="bBar"></div></div>
     </div>
   </div>
 </main>
@@ -237,6 +252,39 @@ document.getElementById("reset").onclick = () => {
   document.getElementById("cTitle").textContent = "Gira la ruleta para ver la problemática";
   document.getElementById("cText").textContent = ""; spinBtn.textContent = "GIRAR";
 };
+/* ---------- Conteo de la pelotita (independiente) ---------- */
+let bId = null, bLeft = 15, bTotal = 15;
+const bEl = document.getElementById("bTimer"), bBar = document.getElementById("bBar"), bSel = document.getElementById("bSecs");
+const bSurprise = () => bSel.value === "rand";
+function bPaint() {
+  bEl.textContent = bSurprise() ? "?" : bLeft;
+  const low = !bSurprise() && bLeft <= 5;
+  bEl.classList.toggle("low", low); bBar.classList.toggle("low", low);
+  bBar.style.width = bSurprise() ? "100%" : (bLeft / bTotal * 100) + "%";
+}
+function bReset() {
+  clearInterval(bId); bId = null;
+  bTotal = bLeft = bSurprise() ? 15 : +bSel.value;
+  bEl.classList.remove("low"); bBar.classList.remove("low");
+  bBar.style.transition = "none"; bBar.style.width = "100%"; void bBar.offsetWidth; bBar.style.transition = "";
+  bEl.textContent = bSurprise() ? "?" : bLeft;
+}
+function bStart() {
+  audio(); bReset();
+  bTotal = bLeft = bSurprise() ? 8 + Math.floor(Math.random() * 18) : +bSel.value;
+  bPaint(); beep(660, 0.1, "triangle", 0.25);
+  bId = setInterval(() => {
+    bLeft--; bPaint();
+    if (bLeft <= 0) {
+      clearInterval(bId); bId = null; bEl.textContent = "¡Para!"; alarm();
+      const box = document.getElementById("ballBox"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+    } else beep(bSurprise() ? 700 : (bLeft <= 5 ? 1200 : 700), 0.05, "square", 0.15);
+  }, 1000);
+}
+document.getElementById("bStart").onclick = bStart;
+document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; };
+bSel.onchange = () => { if (!bId) bReset(); };
+
 spinBtn.onclick = spin;
 document.addEventListener("keydown", e => {
   if (e.code === "Space" && !e.target.isContentEditable && e.target.tagName !== "SELECT") { e.preventDefault(); spin(); }
