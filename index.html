@@ -128,7 +128,7 @@
       </div>
     </div>
     <div class="intro-card enter" style="--d:1.8s">
-      <b>¿Cómo se juega?</b> Al presionar el botón, durante 5 segundos los números pasan rapidísimo y se detienen en <b>un número al azar del 1 al 20</b>. La persona con ese número gira la ruleta, que tiene 20 problemas del trabajo, y tiene <b>30 segundos</b> para resolver el que le salió: decir cuál es el problema real, qué le diría a la otra persona con calma y qué acuerdo propone para que ganen los dos. Cuando suena la alarma, se sortea otro número. <b>Ningún número se repite.</b>
+      <b>¿Cómo se juega?</b> Participamos todos. Al presionar el botón, los números pasan rapidísimo y se detienen en <b>un número al azar del 1 al 20</b>: son los segundos que la pelota va a pasar de mano en mano. Cuando la cuenta llega a cero, <b>la música para</b> y quien tenga la pelota gira la ruleta, que tiene 20 problemas del trabajo, y lo resuelve: cuál es el problema real, qué le diría a la otra persona con calma y qué acuerdo propone para que <b>ganen los dos</b>. Al final, entre todos sacamos la conclusión.
     </div>
     <p class="intro-quote enter" style="--d:2.1s">«Resolver un conflicto no es ganar: es llegar a un acuerdo.»</p>
     <div class="intro-foot enter" style="--d:2.3s">
@@ -153,13 +153,12 @@
   </div>
   <div class="side">
     <div class="draw" id="drawBox">
-      <h3>🎲 ¿A quién le toca?</h3>
+      <h3>⚽ Conteo de la pelota</h3>
       <div class="draw-main">
         <div class="big-num" id="bigNum" aria-live="polite">?</div>
-        <div class="draw-msg" id="drawMsg">Sortea un número del 1 al 20</div>
-        <button class="btn btn-draw" id="drawBtn">🎲 Sortear número</button>
+        <div class="draw-msg" id="drawMsg">Sortea cuántos segundos se pasa la pelota</div>
+        <button class="btn btn-draw" id="drawBtn">🎲 Sortear y pasar</button>
       </div>
-      <div class="used" id="used">Ya salieron: —</div>
       <div class="row">
         <label class="opt"><input type="checkbox" id="bMusic" checked> 🎵 Música</label>
         <button class="btn btn-sec" id="nextSong">⏭ Cambiar música</button>
@@ -180,20 +179,9 @@
         <li>¿Qué <b>acuerdo</b> propones para que ganen los dos?</li>
       </ol>
     </div>
-    <div class="row">
-      <div class="timer" id="timer">30</div>
-      <button class="btn btn-main" id="startT">▶ Iniciar 30 s</button>
-      <button class="btn btn-sec" id="stopT">■ Parar</button>
-      <select id="secs" aria-label="Segundos"><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option></select>
-    </div>
-    <div class="bar"><div id="barFill"></div></div>
-    <div class="row">
-      <label class="opt"><input type="checkbox" id="auto"> Iniciar el tiempo al parar la ruleta</label>
-      <button class="btn btn-sec" id="reset">Reiniciar ruleta</button>
-    </div>
   </div>
 </main>
-<footer>1) Sortea el número · 2) GIRAR o barra espaciadora · 3) 30 segundos para resolver · Cada caso y cada número salen una sola vez.</footer>
+<footer>1) Sortear y pasar la pelota · 2) Quien la tiene gira la ruleta (GIRAR o barra espaciadora) · 3) Resuelve el caso · Cada caso sale una sola vez.</footer>
 
 <script>
 const ALL = [
@@ -276,7 +264,7 @@ function indexAt(a) {
 const spinBtn = document.getElementById("spin");
 function spin() {
   if (spinning || !items.length) return;
-  audio(); whoosh(); stopTimer(true);
+  audio(); whoosh();
   spinning = true; spinBtn.disabled = true;
   const start = angle, extra = Math.PI * 2 * (5 + Math.random() * 3) + Math.random() * Math.PI * 2;
   const dur = 5000, t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 4);
@@ -299,42 +287,8 @@ function show(i) {
   document.getElementById("cText").textContent = "";
   document.getElementById("card").animate([{ transform: "scale(.96)", opacity: .4 }, { transform: "scale(1)", opacity: 1 }], { duration: 350, easing: "ease-out" });
   setTimeout(() => { items.splice(i, 1); draw(); if (!items.length) { document.getElementById("cNum").textContent = "Caso " + it.n + " · ¡Ya salieron los 20 casos!"; spinBtn.textContent = "FIN"; } }, 1200);
-  if (document.getElementById("auto").checked) setTimeout(startTimer, 900);
 }
 
-/* ---------- Tiempo ---------- */
-let timerId = null, left = 30;
-const tEl = document.getElementById("timer"), bar = document.getElementById("barFill"), secsSel = document.getElementById("secs");
-function paint(total) {
-  tEl.textContent = left; const low = left <= 10;
-  tEl.classList.toggle("low", low); bar.classList.toggle("low", low);
-  bar.style.width = (left / total * 100) + "%";
-}
-function startTimer() {
-  audio(); stopTimer(true);
-  const total = +secsSel.value; left = total; paint(total); fanfare();
-  timerId = setInterval(() => {
-    left--; paint(total);
-    if (left <= 0) {
-      clearInterval(timerId); timerId = null; tEl.textContent = "¡Tiempo!"; alarm();
-      const card = document.getElementById("card"); card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
-    } else if (left <= 5) lastTick(); else secTick();
-  }, 1000);
-}
-function stopTimer(resetDisplay) {
-  clearInterval(timerId); timerId = null;
-  if (resetDisplay) { left = +secsSel.value; tEl.classList.remove("low"); bar.classList.remove("low"); bar.style.transition = "none"; bar.style.width = "100%"; tEl.textContent = left; void bar.offsetWidth; bar.style.transition = ""; }
-}
-document.getElementById("startT").onclick = startTimer;
-document.getElementById("stopT").onclick = () => stopTimer(false);
-secsSel.onchange = () => { document.getElementById("startT").textContent = "▶ Iniciar " + secsSel.value + " s"; if (!timerId) stopTimer(true); };
-document.getElementById("reset").onclick = () => {
-  items = fresh(); angle = 0; stopTimer(true); draw();
-  document.getElementById("cNum").textContent = "¿Listos?";
-  document.getElementById("cTitle").textContent = "Gira la ruleta para ver la problemática";
-  document.getElementById("cText").textContent = ""; spinBtn.textContent = "GIRAR";
-  if (!drawing) { refill(); bigNum.textContent = "?"; bigNum.classList.remove("done"); drawMsg.textContent = "Sortea un número del 1 al 20"; usedEl.textContent = "Ya salieron: —"; }
-};
 /* Golpe seco corto (se usa en el sorteo de números) */
 function clack(freq) {
   const a = audio(), t = a.currentTime, len = Math.floor(a.sampleRate * 0.03);
@@ -426,27 +380,37 @@ function musStop() {
   if (mus.out) { const g = mus.out, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.04); setTimeout(() => g.disconnect(), 300); mus.out = null; }
 }
 /* ---------- Sorteo de número del 1 al 20 (5 segundos, rápido y frenando al final) ---------- */
-const bigNum = document.getElementById("bigNum"), drawMsg = document.getElementById("drawMsg"), drawBtn = document.getElementById("drawBtn"), usedEl = document.getElementById("used");
-let pool = [], usedNums = [], drawing = false;
-const refill = () => { pool = Array.from({ length: 20 }, (_, i) => i + 1); usedNums = []; };
-refill();
+/* El número que sale son los segundos que se pasa la pelota; luego cuenta hacia atrás y al llegar a 0, ¡para! */
+const bigNum = document.getElementById("bigNum"), drawMsg = document.getElementById("drawMsg"), drawBtn = document.getElementById("drawBtn");
+let drawing = false;
+function countdown(n) {
+  bigNum.classList.remove("done"); bigNum.textContent = n;
+  drawMsg.textContent = "¡Pasen la pelota!";
+  const id = setInterval(() => {
+    n--; bigNum.textContent = n;
+    if (n > 0) { clack(n <= 3 ? 2600 : 1800); return; }
+    clearInterval(id); musStop(); alarm();
+    bigNum.textContent = "0"; void bigNum.offsetWidth; bigNum.classList.add("done");
+    drawMsg.textContent = "¡Para! Quien tenga la pelota gira la ruleta";
+    const box = document.getElementById("drawBox"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+    drawing = false; drawBtn.disabled = false;
+  }, 1000);
+}
 function drawNumber() {
   if (drawing) return;
-  audio(); if (!pool.length) refill();
+  audio(); musStart();                                            // si la música estaba parada, vuelve
   drawing = true; drawBtn.disabled = true;
   bigNum.classList.remove("done"); bigNum.classList.add("rolling");
   drawMsg.textContent = "Sorteando…";
-  const pick = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+  const pick = 1 + Math.floor(Math.random() * 20);
   const DUR = 5000, t0 = performance.now(); let last = 0, flip = false;
   (function roll() {
     const p = Math.min(1, (performance.now() - t0) / DUR);
     if (p >= 1) {
       bigNum.textContent = pick; bigNum.classList.remove("rolling"); void bigNum.offsetWidth; bigNum.classList.add("done");
-      usedNums.push(pick);
-      drawMsg.textContent = "¡Le toca al número " + pick + "! Gira la ruleta";
-      usedEl.textContent = "Ya salieron (" + usedNums.length + "/20): " + usedNums.join(", ");
-      fanfare(); drawing = false; drawBtn.disabled = false;
-      if (!pool.length) drawMsg.textContent += " · ¡Ya salieron los 20!";
+      drawMsg.textContent = "¡Salió " + pick + "! Pasen la pelota " + pick + " segundo" + (pick > 1 ? "s" : "");
+      fanfare();
+      setTimeout(() => countdown(pick), 1500);
       return;
     }
     let n; do { n = 1 + Math.floor(Math.random() * 20); } while (n === last);
