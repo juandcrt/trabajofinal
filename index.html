@@ -262,8 +262,24 @@ function bPaint() {
   bEl.classList.toggle("low", low); bBar.classList.toggle("low", low);
   bBar.style.width = bSurprise() ? "100%" : (bLeft / bTotal * 100) + "%";
 }
+/* Tic-tac de reloj: dos golpes secos alternados (tic agudo, tac grave) */
+let ttId = null, ttFlip = false;
+function clack(freq) {
+  const a = audio(), t = a.currentTime, len = Math.floor(a.sampleRate * 0.03);
+  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 8; g.gain.value = 1.6;
+  src.connect(f).connect(g).connect(a.destination); src.start(t);
+}
+function ticTac() {
+  clack(ttFlip ? 1400 : 2600); ttFlip = !ttFlip;
+  const fast = !bSurprise() && bLeft <= 5;
+  ttId = setTimeout(ticTac, fast ? 250 : 500);
+}
+function stopTicTac() { clearTimeout(ttId); ttId = null; ttFlip = false; }
 function bReset() {
-  clearInterval(bId); bId = null;
+  clearInterval(bId); bId = null; stopTicTac();
   bTotal = bLeft = bSurprise() ? 15 : +bSel.value;
   bEl.classList.remove("low"); bBar.classList.remove("low");
   bBar.style.transition = "none"; bBar.style.width = "100%"; void bBar.offsetWidth; bBar.style.transition = "";
@@ -272,17 +288,17 @@ function bReset() {
 function bStart() {
   audio(); bReset();
   bTotal = bLeft = bSurprise() ? 8 + Math.floor(Math.random() * 18) : +bSel.value;
-  bPaint(); beep(660, 0.1, "triangle", 0.25);
+  bPaint(); ticTac();
   bId = setInterval(() => {
     bLeft--; bPaint();
     if (bLeft <= 0) {
-      clearInterval(bId); bId = null; bEl.textContent = "¡Para!"; alarm();
+      clearInterval(bId); bId = null; stopTicTac(); bEl.textContent = "¡Para!"; alarm();
       const box = document.getElementById("ballBox"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
-    } else beep(bSurprise() ? 700 : (bLeft <= 5 ? 1200 : 700), 0.05, "square", 0.15);
+    }
   }, 1000);
 }
 document.getElementById("bStart").onclick = bStart;
-document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; };
+document.getElementById("bStop").onclick = () => { clearInterval(bId); bId = null; stopTicTac(); };
 bSel.onchange = () => { if (!bId) bReset(); };
 
 spinBtn.onclick = spin;
