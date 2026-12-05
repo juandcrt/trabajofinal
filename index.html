@@ -185,14 +185,14 @@
         <div class="mini-ptr"></div>
         <div class="mini-wheel"></div>
         <div class="note">♫</div>
-        <div class="num-badge" id="introNum">7</div>
+        <div class="num-badge" id="introNum">10</div>
       </div>
     </div>
     <div class="intro-card enter" style="--d:1.8s">
       <b>¿Cómo se juega?</b> Participamos todos: <b>nos paramos en un círculo</b> y nos vamos pasando la pelotita mientras suena la música.
       <ol>
-        <li>Presionamos <b>«Sortear y pasar»</b>: los números pasan rapidísimo y caen en <b>un número al azar del 1 al 20</b>.</li>
-        <li>Ese número son <b>los segundos</b> que la pelotita va pasando de mano en mano por el círculo. La pantalla cuenta hacia atrás, así nadie tiene que contar.</li>
+        <li>Presionamos <b>«Pasar la pelota»</b>: empieza una <b>cuenta atrás de 10 segundos</b> con música.</li>
+        <li>Durante esos 10 segundos la pelotita va pasando <b>de mano en mano por el círculo</b>. La pantalla cuenta, así nadie tiene que contar.</li>
         <li>Al llegar a cero <b>la música para</b>: quien tenga la pelotita <b>gira la ruleta</b>, que tiene 20 problemas del trabajo.</li>
         <li>Lo resuelve: cuál es el <b>problema real</b>, qué le diría a la otra persona <b>con calma</b> y qué <b>acuerdo</b> propone para que ganen los dos.</li>
         <li>Entre todos: <b>¿con esa solución ganan los dos?</b> Si no, alguien propone una mejora.</li>
@@ -224,9 +224,9 @@
     <div class="draw" id="drawBox">
       <h3>⚽ Conteo de la pelota</h3>
       <div class="draw-main">
-        <div class="big-num" id="bigNum" aria-live="polite">?</div>
-        <div class="draw-msg" id="drawMsg">Sortea cuántos segundos se pasa la pelota</div>
-        <button class="btn btn-draw" id="drawBtn">🎲 Sortear y pasar</button>
+        <div class="big-num" id="bigNum" aria-live="polite">10</div>
+        <div class="draw-msg" id="drawMsg">10 segundos para pasar la pelota</div>
+        <button class="btn btn-draw" id="drawBtn">⚽ Pasar la pelota</button>
       </div>
       <div class="row">
         <label class="opt"><input type="checkbox" id="bMusic" checked> 🎵 Música</label>
@@ -251,7 +251,7 @@
     </div>
   </div>
 </main>
-<footer>1) Sortear y pasar la pelota · 2) Quien la tiene gira la ruleta (GIRAR o barra espaciadora) · 3) Resuelve el caso · Cada caso sale una sola vez.</footer>
+<footer>1) Pasar la pelota 10 s · 2) Quien la tiene gira la ruleta (GIRAR o barra espaciadora) · 3) Resuelve el caso · Cada caso sale una sola vez.</footer>
 
 <script>
 const ALL = [
@@ -396,7 +396,7 @@ function removeSlice(i) {
   })(t0);
 }
 
-/* Golpe seco corto (se usa en el sorteo de números) */
+/* Golpe seco corto (se usa en el conteo de la pelota) */
 function clack(freq) {
   const a = audio(), t = a.currentTime, len = Math.floor(a.sampleRate * 0.03);
   const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
@@ -492,7 +492,7 @@ function musStop() {
   clearInterval(mus.timer); mus.timer = null;
   if (mus.out) { const g = mus.out, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.04); setTimeout(() => g.disconnect(), 300); mus.out = null; }
 }
-/* ---------- Sorteo de número del 1 al 20 (5 segundos, rápido y frenando al final) ---------- */
+/* ---------- Conteo de la pelota: 10 segundos hacia atrás ---------- */
 /* El número que sale son los segundos que se pasa la pelota; luego cuenta hacia atrás y al llegar a 0, ¡para! */
 const bigNum = document.getElementById("bigNum"), drawMsg = document.getElementById("drawMsg"), drawBtn = document.getElementById("drawBtn");
 let drawing = false;
@@ -513,28 +513,10 @@ function countdown(n) {
     drawing = false; drawBtn.disabled = false;
   }, 1000);
 }
-function drawNumber() {
+function drawNumber() {                                        // conteo fijo de 10 segundos para pasar la pelota
   if (drawing) return;
-  audio(); musStart();                                            // si la música estaba parada, vuelve
-  drawing = true; drawBtn.disabled = true;
-  bigNum.classList.remove("done"); bigNum.classList.add("rolling");
-  drawMsg.textContent = "Sorteando…";
-  const pick = 1 + Math.floor(Math.random() * 20);
-  const DUR = 5000, t0 = performance.now(); let last = 0, flip = false;
-  (function roll() {
-    const p = Math.min(1, (performance.now() - t0) / DUR);
-    if (p >= 1) {
-      bigNum.textContent = pick; bigNum.classList.remove("rolling"); void bigNum.offsetWidth; bigNum.classList.add("done");
-      drawMsg.textContent = "¡Salió " + pick + "! Pasen la pelota " + pick + " segundo" + (pick > 1 ? "s" : "");
-      fanfare();
-      setTimeout(() => countdown(pick), 1500);
-      return;
-    }
-    let n; do { n = 1 + Math.floor(Math.random() * 20); } while (n === last);
-    last = n; bigNum.textContent = n;
-    clack(flip ? 1500 : 2500); flip = !flip;
-    setTimeout(roll, 40 + 360 * Math.pow(p, 3));              // muy rápido al inicio, frena al final
-  })();
+  audio(); drawing = true; drawBtn.disabled = true;
+  countdown(10);
 }
 drawBtn.onclick = drawNumber;
 document.getElementById("nextSong").onclick = () => setSong(song + 1);
@@ -567,8 +549,8 @@ const titleEl = document.getElementById("introTitle");
 titleEl.innerHTML = titleEl.innerHTML.split("<br>").map(line =>
   line.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(" ")).join("<br>");
 titleEl.querySelectorAll(".w").forEach((s, i) => s.style.animationDelay = (0.7 + i * 0.12) + "s");
-// El numerito del dibujo va cambiando, como el sorteo
-setInterval(() => { if (!intro.classList.contains("hide")) document.getElementById("introNum").textContent = 1 + Math.floor(Math.random() * 20); }, 700);
+// El numerito del dibujo cuenta de 10 a 1, como el conteo de la pelota
+let introN = 10; setInterval(() => { if (!intro.classList.contains("hide")) { introN = introN > 1 ? introN - 1 : 10; document.getElementById("introNum").textContent = introN; } }, 1000);
 // Al volver a las instrucciones, la animación de entrada se repite
 document.getElementById("back").onclick = () => {
   intro.classList.remove("hide");
