@@ -309,7 +309,7 @@ const ALL = [
 ];
 const COLORS = ["#1F7A70", "#1B2A41", "#E9A23B", "#2F5D7C", "#7FD1C4", "#C9752B"];
 const DARK_TEXT = new Set(["#E9A23B", "#7FD1C4"]);
-const fresh = () => ALL.map(([t, d], i) => ({ t, d, n: i + 1, c: COLORS[i % COLORS.length] }));
+const fresh = () => ALL.map(([t, d], i) => ({ t, d, n: i + 1, c: COLORS[i % COLORS.length], w: 1 }));
 let items = fresh();
 const cv = document.getElementById("wheel"), ctx = cv.getContext("2d");
 const S = 1200, C = S / 2, R = 585;
@@ -332,35 +332,49 @@ function alarm() { for (let i = 0; i < 4; i++) { beep(520, 0.28, "sawtooth", 0.2
 function fanfare() { [523, 659, 784].forEach((f, i) => beep(f, 0.18, "triangle", 0.25, i * 0.11)); }
 
 /* ---------- Ruleta ---------- */
-function draw() {
+function draw(hl = -1, glow = 0) {
   const n = items.length;
   ctx.clearRect(0, 0, S, S);
   if (!n) { ctx.fillStyle = "#E3DCCC"; ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2); ctx.fill(); return; }
-  const seg = Math.PI * 2 / n;
-  for (let i = 0; i < n; i++) {
-    const a0 = angle + i * seg - Math.PI / 2;
+  const total = items.reduce((s, it) => s + it.w, 0);
+  const order = [...items.keys()].filter(i => i !== hl).concat(hl >= 0 ? [hl] : []);   // el resaltado se dibuja encima
+  const starts = []; let acc = 0;
+  items.forEach((it, i) => { starts[i] = acc; acc += it.w / total * Math.PI * 2; });
+  for (const i of order) {
+    const seg = items[i].w / total * Math.PI * 2;
+    if (seg <= 0.0005) continue;
+    const a0 = angle + starts[i] - Math.PI / 2, mid = a0 + seg / 2;
     let col = items[i].c;
     if (n > 1 && i === n - 1 && col === items[0].c) col = "#2F5D7C";
     if (n > 1 && i > 0 && col === items[i - 1].c) col = col === "#1B2A41" ? "#1F7A70" : "#1B2A41";
+    ctx.save();
+    if (i === hl) ctx.translate(Math.cos(mid) * 26 * glow, Math.sin(mid) * 26 * glow);   // la porción sale hacia afuera
     ctx.beginPath(); ctx.moveTo(C, C); ctx.arc(C, C, R, a0, a0 + seg); ctx.closePath();
-    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#F6F4EF"; ctx.lineWidth = 4; ctx.stroke();
-    const mid = a0 + seg / 2, flip = Math.cos(mid) < 0;
-    ctx.save(); ctx.translate(C, C); ctx.rotate(flip ? mid + Math.PI : mid);
-    ctx.fillStyle = DARK_TEXT.has(col) ? "#1B2A41" : "#F6F4EF";
-    ctx.textBaseline = "middle";
-    const size = n > 14 ? 27 : n > 8 ? 32 : 38;
-    ctx.font = `700 ${size}px Rubik, Arial, sans-serif`;
-    const label = items[i].n + ". " + items[i].t;
-    if (flip) { ctx.textAlign = "left"; ctx.fillText(label, -(R - 26), 0); }
-    else { ctx.textAlign = "right"; ctx.fillText(label, R - 26, 0); }
+    ctx.fillStyle = col; ctx.fill();
+    if (i === hl && glow > 0) { ctx.fillStyle = `rgba(255,255,255,${0.45 * glow})`; ctx.fill(); ctx.shadowColor = "#F4D58D"; ctx.shadowBlur = 40 * glow; }
+    ctx.strokeStyle = i === hl && glow > 0 ? "#F4D58D" : "#F6F4EF"; ctx.lineWidth = i === hl && glow > 0 ? 10 : 4; ctx.stroke();
+    ctx.shadowBlur = 0;
+    if (seg > 0.12) {
+      const flip = Math.cos(mid) < 0;
+      ctx.translate(C, C); ctx.rotate(flip ? mid + Math.PI : mid);
+      ctx.fillStyle = DARK_TEXT.has(col) ? "#1B2A41" : "#F6F4EF";
+      ctx.textBaseline = "middle";
+      const size = n > 14 ? 27 : n > 8 ? 32 : 38;
+      ctx.font = `700 ${size}px Rubik, Arial, sans-serif`;
+      const label = items[i].n + ". " + items[i].t;
+      if (flip) { ctx.textAlign = "left"; ctx.fillText(label, -(R - 26), 0); }
+      else { ctx.textAlign = "right"; ctx.fillText(label, R - 26, 0); }
+    }
     ctx.restore();
   }
   ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2); ctx.lineWidth = 10; ctx.strokeStyle = "#1B2A41"; ctx.stroke();
 }
 function indexAt(a) {
-  const n = items.length, seg = Math.PI * 2 / n;
-  const x = ((-a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-  return Math.floor(x / seg) % n;
+  const total = items.reduce((s, it) => s + it.w, 0);
+  const x = ((-a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * total;
+  let acc = 0;
+  for (let i = 0; i < items.length; i++) { acc += items[i].w; if (x < acc) return i; }
+  return items.length - 1;
 }
 const spinBtn = document.getElementById("spin");
 function spin() {
@@ -375,8 +389,8 @@ function spin() {
     angle = start + extra * ease(t); draw();
     const cur = indexAt(angle); if (cur !== last) { tick(); last = cur; }
     if (t < 1) return requestAnimationFrame(frame);
-    spinning = false; spinBtn.disabled = false; fanfare();
-    show(indexAt(angle));
+    fanfare();
+    show(indexAt(angle));          // la ruleta queda bloqueada hasta que termine la animación de borrar
   })(t0);
 }
 
@@ -386,8 +400,31 @@ function show(i) {
   document.getElementById("cNum").textContent = "Caso " + it.n + " · " + it.t + " · Quedan " + (items.length - 1);
   document.getElementById("cTitle").textContent = it.d;
   document.getElementById("cText").textContent = "";
-  document.getElementById("card").animate([{ transform: "scale(.96)", opacity: .4 }, { transform: "scale(1)", opacity: 1 }], { duration: 350, easing: "ease-out" });
-  setTimeout(() => { items.splice(i, 1); draw(); if (!items.length) { document.getElementById("cNum").textContent = "Caso " + it.n + " · ¡Ya salieron los 20 casos!"; spinBtn.textContent = "FIN"; } }, 1200);
+  // la tarjeta de la pregunta entra volteándose
+  document.getElementById("card").animate([
+    { transform: "perspective(900px) rotateX(-90deg)", opacity: 0 },
+    { transform: "perspective(900px) rotateX(12deg)", opacity: 1, offset: .7 },
+    { transform: "none", opacity: 1 }], { duration: 750, easing: "ease-out" });
+  removeSlice(i);
+}
+/* Animación de borrar: la porción brilla y sale hacia afuera, luego se encoge y las demás cierran el hueco */
+function removeSlice(i) {
+  const BLINK = 1400, SHRINK = 900, t0 = performance.now(), ease = t => t * t * (3 - 2 * t), num = items[i].n;
+  let popped = false;
+  (function frame(now) {
+    const t = now - t0;
+    if (t < BLINK) {
+      draw(i, 0.55 + 0.45 * Math.abs(Math.sin(t / BLINK * Math.PI * 3)));
+      return requestAnimationFrame(frame);
+    }
+    if (!popped) { popped = true; try { [880, 660, 440].forEach((f, k) => beep(f, 0.12, "triangle", 0.22, k * 0.08)); } catch (e) {} }
+    const p = Math.min(1, (t - BLINK) / SHRINK);
+    items[i].w = 1 - ease(p); draw(i, 1 - p);
+    if (p < 1) return requestAnimationFrame(frame);
+    items.splice(i, 1); draw();
+    spinning = false; spinBtn.disabled = false;
+    if (!items.length) { document.getElementById("cNum").textContent = "Caso " + num + " · ¡Ya salieron los 20 casos!"; spinBtn.textContent = "FIN"; spinBtn.disabled = true; }
+  })(t0);
 }
 
 /* Golpe seco corto (se usa en el sorteo de números) */
