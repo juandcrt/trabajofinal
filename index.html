@@ -156,6 +156,27 @@
     #intro { overflow: auto; }
   }
 
+  /* ---------- Cuenta de 10 s para pararse y formar el círculo ---------- */
+  #standup { position: fixed; inset: 0; z-index: 40; background: var(--navy); color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3vh; text-align: center; padding: 4vh; }
+  #standup.hide { display: none; }
+  #standup.out { animation: fadeOut .6s ease-in forwards; }
+  @keyframes fadeOut { to { opacity: 0; transform: scale(1.08); } }
+  #standup h2 { font-family: 'Rubik', Arial, sans-serif; font-size: clamp(28px, 6.5vh, 64px); margin: 0; color: #F4D58D; }
+  #standup p { font-size: clamp(16px, 2.8vh, 26px); margin: 0; color: #D7ECE8; }
+  .ring { position: relative; width: 34vh; height: 34vh; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 10; }
+  .ring .trk { stroke: rgba(255, 255, 255, .15); }
+  .ring .prg { stroke: var(--orange); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Rubik', Arial, sans-serif;
+    font-size: 17vh; font-weight: 800; color: #fff; }
+  .ring b.tick { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+  .ring.low .prg { stroke: #E5533D; }
+  .people { font-size: clamp(30px, 6vh, 60px); letter-spacing: .2em; }
+  .people span { display: inline-block; animation: bob 1s ease-in-out infinite; }
+  .skip { background: transparent; color: #D7ECE8; border: 2px solid rgba(255, 255, 255, .3) !important; }
+
   /* ---------- Transición de la pantalla verde a la ruleta ---------- */
   #intro.leaving { animation: introOut .85s cubic-bezier(.7, 0, .3, 1) forwards; pointer-events: none; }
   @keyframes introOut { from { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); } to { clip-path: circle(0% at var(--x, 50%) var(--y, 50%)); } }
@@ -189,7 +210,7 @@
       </div>
     </div>
     <div class="intro-card enter" style="--d:1.8s">
-      <b>¿Cómo se juega?</b> Participamos todos: <b>nos paramos en un círculo</b> y nos vamos pasando la pelotita mientras suena la música.
+      <b>¿Cómo se juega?</b> Participamos todos: al darle <b>Siguiente</b> tenemos <b>10 segundos para pararnos y formar un círculo</b>. Luego nos vamos pasando la pelotita mientras suena la música.
       <ol>
         <li>Presionamos <b>«Sortear y pasar»</b>: los números pasan rapidísimo y caen en <b>un número al azar del 1 al 20</b>.</li>
         <li>Ese número son <b>los segundos</b> que la pelotita va pasando de mano en mano por el círculo. La pantalla cuenta hacia atrás, así nadie tiene que contar.</li>
@@ -206,6 +227,16 @@
       <button class="btn btn-next" id="next">Siguiente ➜</button>
     </div>
   </div>
+</section>
+<section id="standup" class="hide" aria-live="polite">
+  <h2>¡Todos de pie! Formen un círculo</h2>
+  <div class="people" aria-hidden="true"><span>🧍</span><span style="animation-delay:.15s">🧍‍♀️</span><span style="animation-delay:.3s">🧍</span><span style="animation-delay:.45s">🧍‍♀️</span><span style="animation-delay:.6s">🧍</span></div>
+  <div class="ring">
+    <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="prg" id="ringPrg" cx="60" cy="60" r="54"/></svg>
+    <b id="standNum">10</b>
+  </div>
+  <p id="standMsg">Párense y tomen su lugar en el círculo</p>
+  <button class="btn skip" id="skipStand">Ya estamos listos ➜</button>
 </section>
 <header>
   <div>
@@ -522,9 +553,41 @@ document.getElementById("next").onclick = e => {
   intro.style.setProperty("--y", (r.top + r.height / 2) + "px");
   try { whoosh(); } catch (err) {}
   intro.classList.add("leaving");
-  document.body.classList.remove("reveal"); void document.body.offsetWidth; document.body.classList.add("reveal");
+  standStart();                                                  // la cuenta de 10 s aparece detrás de la pantalla verde que se cierra
   setTimeout(() => { intro.classList.add("hide"); intro.classList.remove("leaving"); window.scrollTo(0, 0); }, 850);
 };
+/* Cuenta de 10 segundos: todos se paran y forman el círculo; al terminar entra la ruleta */
+const stand = document.getElementById("standup"), standNum = document.getElementById("standNum"), ringPrg = document.getElementById("ringPrg");
+const RING = 2 * Math.PI * 54; ringPrg.style.strokeDasharray = RING;
+let standId = null;
+function standPaint(n) {
+  standNum.textContent = n; standNum.classList.remove("tick"); void standNum.offsetWidth; standNum.classList.add("tick");
+  ringPrg.style.strokeDashoffset = RING * (1 - n / 10);
+  stand.querySelector(".ring").classList.toggle("low", n <= 3);
+}
+function standStart() {
+  clearInterval(standId);
+  stand.classList.remove("hide", "out");
+  document.getElementById("standMsg").textContent = "Párense y tomen su lugar en el círculo";
+  ringPrg.style.transition = "none"; standPaint(10); void ringPrg.offsetWidth; ringPrg.style.transition = "";
+  let n = 10;
+  standId = setInterval(() => {
+    n--; standPaint(n);
+    if (n > 0) { try { clack(n <= 3 ? 2600 : 1800); } catch (e) {} return; }
+    standEnd();
+  }, 1000);
+}
+function standEnd() {
+  clearInterval(standId); standId = null;
+  document.getElementById("standMsg").textContent = "¡Listos! Empezamos";
+  try { fanfare(); } catch (e) {}
+  setTimeout(() => {
+    stand.classList.add("out");
+    document.body.classList.remove("reveal"); void document.body.offsetWidth; document.body.classList.add("reveal");  // la ruleta entra girando
+    setTimeout(() => stand.classList.add("hide"), 600);
+  }, 700);
+}
+document.getElementById("skipStand").onclick = () => { if (standId) { standPaint(0); standEnd(); } };
 // Título: cada palabra cae una tras otra
 const titleEl = document.getElementById("introTitle");
 titleEl.innerHTML = titleEl.innerHTML.split("<br>").map(line =>
@@ -534,13 +597,14 @@ titleEl.querySelectorAll(".w").forEach((s, i) => s.style.animationDelay = (0.7 +
 setInterval(() => { if (!intro.classList.contains("hide")) document.getElementById("introNum").textContent = 1 + Math.floor(Math.random() * 20); }, 700);
 // Al volver a las instrucciones, la animación de entrada se repite
 document.getElementById("back").onclick = () => {
-  intro.classList.remove("hide");
+  intro.classList.remove("hide"); clearInterval(standId); standId = null; stand.classList.add("hide");
   [intro, ...intro.querySelectorAll(".enter, .enter-art, .w")].forEach(el => { el.style.animationName = "none"; void el.offsetWidth; el.style.animationName = ""; });
 };
 
 spinBtn.onclick = spin;
 document.addEventListener("keydown", e => {
   if (!intro.classList.contains("hide")) { if (e.code === "Enter" || e.code === "ArrowRight") document.getElementById("next").click(); return; }
+  if (!stand.classList.contains("hide")) return;
   if (e.code === "Space" && !e.target.isContentEditable && e.target.tagName !== "SELECT") { e.preventDefault(); spin(); }
 });
 if (document.fonts) document.fonts.ready.then(draw);
