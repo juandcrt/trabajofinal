@@ -118,6 +118,14 @@
   .intro-top h1 .w { display: inline-block; opacity: 0; animation: drop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
   @keyframes drop { from { opacity: 0; transform: translateY(-50px) rotate(-8deg); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #intro, .enter, .enter-art, .intro-top h1 .w { animation: none; opacity: 1; } }
+  .intro-top { flex-wrap: nowrap; }
+  .intro-top > div:first-child { min-width: 0; }
+  .head-img { margin: 0; flex: 0 1 auto; max-width: 48%; position: relative; }
+  .head-img img { display: block; height: clamp(130px, 27vh, 300px); width: auto; max-width: 100%; object-fit: cover; border-radius: 18px; border: 5px solid #F4D58D;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .3); }
+  .head-img figcaption { position: absolute; left: 50%; bottom: -1.6vh; transform: translateX(-50%); white-space: nowrap;
+    background: #F4D58D; color: var(--navy); font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(12px, 1.8vh, 17px);
+    padding: .6vh 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
   .intro-card { background: #FBF9F4; color: var(--navy); border-radius: 16px; padding: 22px 26px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
   .intro-card b { color: var(--teal); }
   .intro-card ol { margin: 8px 0; padding-left: 26px; }
@@ -200,12 +208,10 @@
         <h1 id="introTitle">¡Ahora haremos<br>una dinámica!</h1>
         <p class="intro-lead enter" style="--d:1.5s">Para entender mejor el conflicto y cómo resolverlo, vamos a ponerlo en práctica: <b>«La ruleta de conflictos»</b>.</p>
       </div>
-      <div class="art enter-art" style="--d:.9s" aria-hidden="true">
-        <div class="mini-ptr"></div>
-        <div class="mini-wheel"></div>
-        <div class="note">♫</div>
-        <div class="num-badge" id="introNum">10</div>
-      </div>
+      <figure class="head-img enter" style="--d:.9s">
+        <img src="img/encabezado.png" alt="Cinco aves distintas, una al lado de la otra, cada una con su propio carácter">
+        <figcaption>Donde hay personas, hay diferencias</figcaption>
+      </figure>
     </div>
     <div class="intro-card enter" style="--d:1.8s">
       <b>¿Cómo se juega?</b> Participamos todos: <b>nos paramos en un círculo</b> y nos vamos pasando la pelotita mientras suena la música.
@@ -625,8 +631,6 @@ const titleEl = document.getElementById("introTitle");
 titleEl.innerHTML = titleEl.innerHTML.split("<br>").map(line =>
   line.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(" ")).join("<br>");
 titleEl.querySelectorAll(".w").forEach((s, i) => s.style.animationDelay = (0.7 + i * 0.12) + "s");
-// El numerito del dibujo cuenta de 10 a 1, como el conteo de la pelota
-let introN = 10; setInterval(() => { if (!intro.classList.contains("hide")) { introN = introN > 1 ? introN - 1 : 10; document.getElementById("introNum").textContent = introN; } }, 1000);
 // Al volver a las instrucciones, la animación de entrada se repite
 document.getElementById("back").onclick = () => {
   intro.classList.remove("hide");
