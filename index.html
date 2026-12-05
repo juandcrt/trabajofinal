@@ -35,6 +35,25 @@
   .card h2 { font-family: 'Rubik', Arial, sans-serif; font-size: 30px; line-height: 1.3; margin: 8px 0 0; color: var(--navy); }
   .card p:empty { display: none; }
   .card p { font-size: 21px; line-height: 1.38; margin: 0; color: var(--ink); }
+  .btn-conc { background: #F4D58D; color: var(--navy); margin-top: 1.2vh; }
+  .btn-conc:hover { background: var(--orange); }
+  .btn-conc[hidden] { display: none; }
+  /* ---------- Ventana de conclusión ---------- */
+  #concl { position: fixed; inset: 0; z-index: 60; background: rgba(27, 42, 65, .78); display: flex; align-items: center; justify-content: center; padding: 3vh 4vw; }
+  #concl[hidden] { display: none; }
+  .concl-box { width: min(980px, 100%); max-height: 94vh; overflow: auto; background: #FBF9F4; border-radius: 22px; padding: 3.2vh 3.4vw;
+    border-top: 12px solid var(--teal); box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: rise .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .concl-box .k { font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(13px, 1.8vh, 16px); letter-spacing: .12em; text-transform: uppercase; color: var(--teal); margin: 0; }
+  .concl-box h2 { font-family: 'Rubik', Arial, sans-serif; font-size: clamp(22px, 4vh, 40px); margin: .6vh 0 1.6vh; color: var(--navy); }
+  .style-tag { display: inline-block; font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(15px, 2.3vh, 22px); background: var(--teal); color: #fff;
+    border-radius: 999px; padding: .8vh 20px; margin-bottom: 1.8vh; }
+  .style-tag.neg { background: var(--orange); color: var(--navy); }
+  .model { background: #E7EFEC; border-radius: 14px; padding: 1.8vh 22px; font-size: clamp(16px, 2.6vh, 26px); line-height: 1.45; color: var(--navy); margin: 0 0 1.8vh; }
+  .model::before { content: "💬 Respuesta modelo"; display: block; font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(12px, 1.6vh, 15px);
+    letter-spacing: .1em; text-transform: uppercase; color: var(--teal); margin-bottom: .6vh; }
+  .key { font-family: 'Rubik', Arial, sans-serif; font-weight: 700; font-size: clamp(17px, 2.7vh, 27px); color: #C9752B; margin: 0 0 2.2vh; }
+  .key::before { content: "🔑 "; }
+  .concl-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: clamp(12px, 1.6vh, 15px); color: var(--ink); }
   .guide { background: #E7EFEC; border-radius: 14px; padding: 16px 22px; }
   .guide h3 { font-family: 'Rubik', Arial, sans-serif; font-size: 16px; margin: 0 0 8px; color: var(--teal); text-transform: uppercase; letter-spacing: .08em; }
   .guide ol { margin: 0; padding-left: 22px; }
@@ -207,6 +226,19 @@
     </div>
   </div>
 </section>
+<section id="concl" hidden role="dialog" aria-modal="true" aria-labelledby="concTitle">
+  <div class="concl-box">
+    <p class="k" id="concNum">Conclusión</p>
+    <h2 id="concTitle"></h2>
+    <span class="style-tag" id="concStyle"></span>
+    <p class="model" id="concModel"></p>
+    <p class="key" id="concKey"></p>
+    <div class="concl-foot">
+      <span>Pregunta al grupo: <b>¿con esa solución ganan los dos?</b></span>
+      <button class="btn btn-main" id="concClose">Cerrar ✕</button>
+    </div>
+  </div>
+</section>
 <header>
   <div>
     <button class="back" id="back">← Ver instrucciones</button>
@@ -238,6 +270,7 @@
       <div class="num" id="cNum">¿Listos?</div>
       <h2 id="cTitle">Gira la ruleta para ver la problemática</h2>
       <p id="cText"></p>
+      <button class="btn btn-conc" id="seeConc" hidden>💡 Ver conclusión</button>
     </div>
     <div class="guide">
       <h3>Para resolver, responde:</h3>
@@ -275,6 +308,29 @@ const ALL = [
   ["Jefe grita", "Tu jefe te llama la atención gritando delante de todos."],
   ["Más trabajo", "Siempre te dejan más tareas a ti que a los demás."],
   ["Encubrir error", "Un amigo del trabajo comete un error grave y te pide que no digas nada."]
+];
+/* Conclusión de cada caso: estilo recomendado, respuesta modelo y la idea clave */
+const CONC = [
+  ["Colaboración", "Hablo con él a solas y sin acusar: «Cuando llegas tarde me toca cubrirte y me atraso. ¿Te está pasando algo?». Acordamos que avise con tiempo o que pida un cambio de horario. Si sigue igual, lo hablamos con el jefe.", "Primero se habla en privado y se busca la causa, no se acusa delante de todos."],
+  ["Colaboración", "Escucho sin interrumpir y no respondo con gritos: «Entiendo su molestia, tiene razón en que se demoró. Ya reviso su pedido y le doy una solución ahora mismo».", "Con calma y empatía: el cliente no está contra ti, está molesto por el problema."],
+  ["Negociación", "Nos sentamos los dos con el jefe: uno toma la primera mitad de las fechas y el otro la segunda, o este año sale uno y el próximo el otro.", "Cuando los dos no pueden tenerlo todo, cada uno cede un poco y ambos ganan algo."],
+  ["Colaboración", "Pido hablar en privado y con calma: «Quiero aclarar el error: tengo cómo demostrar que no fui yo. ¿Revisamos juntos qué pasó para que no se repita?».", "Defenderse con hechos y respeto, sin gritar ni culpar a otro."],
+  ["Colaboración", "Le pregunto qué le está pasando y repartimos las tareas por escrito, con nombre y fecha. Si aun así no cumple, lo hablamos con el responsable.", "Los acuerdos claros (quién hace qué y para cuándo) evitan el conflicto."],
+  ["Colaboración", "Hablo con él directamente y a solas: «Me enteré de que dijiste esto de mí y me afecta. Si tienes algo conmigo, prefiero que me lo digas a mí».", "Se va directo a la fuente; responder con otro chisme solo lo empeora."],
+  ["Colaboración", "Propongo una reunión de las dos áreas: en vez de buscar culpables, revisamos en qué parte del proceso falló y acordamos cómo avisarnos a tiempo.", "Se ataca el problema, no a las personas."],
+  ["Negociación", "Pido una reunión y hablo con respeto: «Entiendo la decisión, pero me preocupa esto. ¿Podríamos probar esta otra opción?». Si el jefe la mantiene, la respeto.", "Se puede no estar de acuerdo, pero se dice con respeto, en privado y con una propuesta."],
+  ["Colaboración", "Le digo con amabilidad: «Oye, cuando hablas fuerte no me puedo concentrar. ¿Podrías bajar un poco la voz o atender las llamadas en otra sala?».", "Pedir con amabilidad y proponer una opción, en vez de quejarse con los demás."],
+  ["Colaboración", "Después de la reunión hablo con él en privado. Luego lo aclaro con el jefe mostrando mis apuntes. Desde ahora comparto mis ideas por correo para que quede constancia.", "Defender tu trabajo con pruebas, sin humillar al otro en público."],
+  ["Negociación", "Hablo con el jefe: «Me cambiaron de turno sin avisarme y tengo otras responsabilidades. ¿Podemos ver otra opción o darme unos días para organizarme?».", "Explicar cómo te afecta y buscar un punto medio, no aceptar en silencio ni pelear."],
+  ["Colaboración", "Hago una pausa y le digo con calma: «Esto es importante para todos, ¿me das un momento de atención?». Si es algo urgente, que lo atienda y luego seguimos.", "Pedir respeto sin humillar ni regañar delante de todos."],
+  ["Colaboración", "Le digo: «Puedes usar mis herramientas, pero pídemelas antes y devuélvelas al terminar». Acordamos esa regla entre los dos.", "Poner límites claros también es resolver un conflicto."],
+  ["Negociación", "No me enojo con el compañero, porque no es su culpa. Hablo con el jefe o con Recursos Humanos, muestro mi trabajo y pido que revisen mi sueldo.", "El conflicto es con la empresa, no con el compañero: se habla con quien decide."],
+  ["Colaboración", "Le digo con firmeza y calma: «No me gusta que te burles de mí, te pido que pares». Si sigue, lo informo al jefe.", "Poner un límite con calma: el respeto no se negocia."],
+  ["Colaboración", "Escribo en el grupo: «Este no es el lugar; mejor háblenlo en persona». Luego propongo reglas de respeto para el grupo.", "Los problemas no se resuelven por chat ni delante de todos."],
+  ["Negociación", "Llamo al proveedor con calma, le muestro lo que faltó y acordamos una nueva fecha de entrega o un descuento. Para la próxima, dejamos las condiciones por escrito.", "Se busca una solución que sirva a los dos, no un culpable."],
+  ["Colaboración", "No respondo gritando. Después pido hablar a solas: «Acepto la corrección, pero le pido que me la haga en privado y sin gritos».", "El respeto va en las dos direcciones, también hacia arriba y hacia abajo."],
+  ["Negociación", "Hablo con el jefe y le muestro mi lista de tareas: «Tengo todo esto pendiente. ¿Podemos repartir las tareas de forma más equitativa?».", "Hablar con datos, no con quejas, y proponer cómo repartir."],
+  ["Colaboración", "Le digo a mi amigo que no puedo esconderlo, pero que lo acompaño a contarlo y a buscar cómo arreglarlo.", "Ser buen amigo no es encubrir: es ayudar a corregir el error."]
 ];
 const COLORS = ["#1F7A70", "#1B2A41", "#E9A23B", "#2F5D7C", "#7FD1C4", "#C9752B"];
 const DARK_TEXT = new Set(["#E9A23B", "#7FD1C4"]);
@@ -374,8 +430,28 @@ function show(i) {
     { transform: "perspective(900px) rotateX(-90deg)", opacity: 0 },
     { transform: "perspective(900px) rotateX(12deg)", opacity: 1, offset: .7 },
     { transform: "none", opacity: 1 }], { duration: 750, easing: "ease-out" });
+  curCase = it.n; document.getElementById("seeConc").hidden = false;
   removeSlice(i);
 }
+/* Ventana de conclusión del caso actual */
+let curCase = 0;
+const concl = document.getElementById("concl");
+function openConc() {
+  if (!curCase) return;
+  const [style, model, key] = CONC[curCase - 1];
+  document.getElementById("concNum").textContent = "Conclusión · Caso " + curCase + " · " + ALL[curCase - 1][0];
+  document.getElementById("concTitle").textContent = ALL[curCase - 1][1];
+  const tag = document.getElementById("concStyle");
+  tag.textContent = "Estilo recomendado: " + style; tag.classList.toggle("neg", style === "Negociación");
+  document.getElementById("concModel").textContent = model;
+  document.getElementById("concKey").textContent = key;
+  concl.hidden = false; try { fanfare(); } catch (e) {}
+  document.getElementById("concClose").focus();
+}
+const closeConc = () => { concl.hidden = true; };
+document.getElementById("seeConc").onclick = openConc;
+document.getElementById("concClose").onclick = closeConc;
+concl.onclick = e => { if (e.target === concl) closeConc(); };
 /* Animación de borrar: la porción brilla y sale hacia afuera, luego se encoge y las demás cierran el hueco */
 function removeSlice(i) {
   const BLINK = 1400, SHRINK = 900, t0 = performance.now(), ease = t => t * t * (3 - 2 * t), num = items[i].n;
@@ -559,6 +635,7 @@ document.getElementById("back").onclick = () => {
 
 spinBtn.onclick = spin;
 document.addEventListener("keydown", e => {
+  if (!concl.hidden) { if (e.code === "Escape") closeConc(); return; }
   if (!intro.classList.contains("hide")) { if (e.code === "Enter" || e.code === "ArrowRight") document.getElementById("next").click(); return; }
   if (e.code === "Space" && !e.target.isContentEditable && e.target.tagName !== "SELECT") { e.preventDefault(); spin(); }
 });
